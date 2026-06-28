@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>にほんごマスター 🎌</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans KR', sans-serif;
+    background: #f8f5f0;
+    color: #222;
+    min-height: 100vh;
+  }
+  .screen { display: none; min-height: 100vh; }
+  .screen.active { display: flex; flex-direction: column; }
+
+  /* ── 공통 ── */
+  .container { max-width: 680px; margin: 0 auto; padding: 24px 16px; width: 100%; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 48px; padding: 12px 24px; border: none; border-radius: 12px;
+    font-size: 16px; font-weight: 600; cursor: pointer; transition: all .2s;
+    text-decoration: none;
+  }
+  .btn-primary { background: #E63946; color: #fff; width: 100%; }
+  .btn-primary:hover { background: #c62b38; }
+  .btn-secondary { background: #1D3557; color: #fff; }
+  .btn-secondary:hover { background: #162843; }
+  .btn-outline { background: #fff; color: #1D3557; border: 2px solid #1D3557; }
+  .btn-outline:hover { background: #1D3557; color: #fff; }
+  .btn-ghost { background: transparent; color: #1D3557; font-size: 14px; padding: 8px 12px; }
+  .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  /* ── 헤더 ── */
+  .app-header {
+    background: #1D3557; color: #fff; padding: 12px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    position: sticky; top: 0; z-index: 10;
+  }
+  .app-header h1 { font-size: 18px; }
+  .app-header .btn { min-height: 36px; padding: 6px 14px; font-size: 13px; background: #E63946; color: #fff; border-radius: 8px; width: auto; }
+
+  /* ── 화면1: API 키 ── */
+  #screen-api {
+    background: linear-gradient(160deg, #1D3557 0%, #457B9D 100%);
+    align-items: center; justify-content: center;
+  }
+  .api-card {
+    background: #fff; border-radius: 20px; padding: 36px 28px;
+    max-width: 420px; width: 100%; box-shadow: 0 8px 32px rgba(0,0,0,.2);
+    text-align: center;
+  }
+  .api-card .app-title { font-size: 32px; font-weight: 800; color: #1D3557; }
+  .api-card .app-subtitle { color: #E63946; font-size: 14px; margin-top: 4px; }
+  .api-card .desc { color: #555; font-size: 15px; margin: 20px 0 16px; line-height: 1.6; }
+  .api-card input[type=password] {
+    width: 100%; padding: 14px 16px; border: 2px solid #ddd; border-radius: 10px;
+    font-size: 15px; margin-bottom: 14px; outline: none; transition: border .2s;
+  }
+  .api-card input[type=password]:focus { border-color: #1D3557; }
+  .api-notice { font-size: 12px; color: #888; margin-top: 14px; line-height: 1.5; }
+  .error-msg { color: #E63946; font-size: 13px; margin-top: 8px; display: none; }
+
+  /* ── 화면2: 홈 ── */
+  .section-title { font-size: 15px; font-weight: 700; color: #1D3557; margin: 24px 0 10px; }
+  .level-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .level-tab {
+    flex: 1; min-width: 90px; padding: 12px 8px; border: 2px solid #ddd;
+    border-radius: 10px; background: #fff; cursor: pointer; text-align: center;
+    font-size: 14px; font-weight: 600; color: #555; transition: all .2s;
+  }
+  .level-tab.selected { border-color: #E63946; background: #fff0f1; color: #E63946; }
+  .level-tab .level-icon { font-size: 22px; display: block; margin-bottom: 4px; }
+  .topic-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  @media(max-width: 400px) { .topic-grid { grid-template-columns: repeat(2, 1fr); } }
+  .topic-btn {
+    padding: 14px 8px; border: 2px solid #ddd; border-radius: 12px;
+    background: #fff; cursor: pointer; text-align: center; transition: all .2s;
+    font-size: 13px; font-weight: 600; color: #555;
+  }
+  .topic-btn .topic-icon { font-size: 26px; display: block; margin-bottom: 6px; }
+  .topic-btn.selected { border-color: #1D3557; background: #eef2f7; color: #1D3557; }
+  .start-section { margin-top: 24px; }
+
+  /* ── 화면3: 카드 ── */
+  .card-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .card-counter { font-size: 14px; color: #888; }
+  .word-card {
+    background: #fff; border-radius: 20px; padding: 28px 24px;
+    box-shadow: 0 4px 20px rgba(0,0,0,.08); margin-bottom: 16px;
+  }
+  .word-emoji { font-size: 72px; text-align: center; display: block; margin-bottom: 16px; line-height: 1; }
+  .word-jp { font-size: 28px; font-weight: 800; color: #1D3557; text-align: center; }
+  .word-hira { font-size: 18px; color: #457B9D; text-align: center; margin-top: 6px; }
+  .word-ko-pron { font-size: 15px; color: #888; text-align: center; margin-top: 4px; }
+  .word-meaning {
+    font-size: 22px; font-weight: 700; color: #E63946; text-align: center;
+    margin: 16px 0; padding: 12px; background: #fff0f1; border-radius: 10px;
+  }
+  .divider { border: none; border-top: 1px solid #eee; margin: 16px 0; }
+  .example-label { font-size: 12px; color: #aaa; font-weight: 700; margin-bottom: 8px; }
+  .example-jp { font-size: 16px; font-weight: 600; color: #1D3557; }
+  .example-hira { font-size: 14px; color: #457B9D; margin-top: 4px; }
+  .example-ko-pron { font-size: 13px; color: #888; margin-top: 2px; }
+  .example-ko { font-size: 14px; color: #555; margin-top: 4px; font-style: italic; }
+  .card-actions { display: flex; gap: 10px; align-items: center; }
+  .card-actions .btn-nav { flex: 1; background: #f0f4f8; color: #1D3557; border-radius: 10px; font-size: 15px; }
+  .card-actions .btn-nav:hover { background: #dce4ee; }
+  .quiz-unlock-area { margin-top: 12px; }
+
+  /* ── 화면4: 퀴즈 ── */
+  .quiz-header { text-align: center; margin-bottom: 24px; }
+  .quiz-header .quiz-num { font-size: 13px; color: #888; }
+  .quiz-header .quiz-q { font-size: 20px; font-weight: 700; color: #1D3557; margin-top: 8px; }
+  .quiz-question-word { font-size: 15px; color: #555; margin-top: 4px; }
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .option-btn {
+    padding: 18px 12px; border: 2px solid #ddd; border-radius: 12px;
+    background: #fff; cursor: pointer; font-size: 15px; font-weight: 600;
+    color: #1D3557; text-align: center; transition: all .2s;
+  }
+  .option-btn:hover:not(:disabled) { border-color: #1D3557; background: #eef2f7; }
+  .option-btn.correct { border-color: #2dc653; background: #e8f8ec; color: #1a7a3a; }
+  .option-btn.wrong { border-color: #E63946; background: #fff0f1; color: #E63946; }
+  .quiz-feedback {
+    margin-top: 16px; padding: 14px; border-radius: 12px;
+    font-size: 15px; font-weight: 600; text-align: center; display: none;
+  }
+  .quiz-feedback.correct { background: #e8f8ec; color: #1a7a3a; }
+  .quiz-feedback.wrong { background: #fff0f1; color: #c62b38; }
+  .quiz-next-btn { margin-top: 12px; display: none; }
+  /* 결과 */
+  .result-card { background: #fff; border-radius: 20px; padding: 36px 24px; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,.08); }
+  .result-score { font-size: 56px; font-weight: 800; color: #1D3557; }
+  .result-label { font-size: 16px; color: #555; margin-top: 8px; }
+  .result-emoji { font-size: 48px; margin: 16px 0; }
+  .result-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 24px; }
+
+  /* ── 화면5: 채팅 ── */
+  #screen-chat { background: #f0f4f8; }
+  .chat-header { background: #1D3557; color: #fff; padding: 14px 16px; display: flex; align-items: center; gap: 12px; }
+  .chat-header h2 { font-size: 17px; flex: 1; }
+  .chat-body { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  .chat-msg { display: flex; gap: 10px; max-width: 85%; }
+  .chat-msg.user { align-self: flex-end; flex-direction: row-reverse; }
+  .bubble {
+    padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.6; white-space: pre-wrap;
+  }
+  .chat-msg.ai .bubble { background: #fff; color: #222; border-bottom-left-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+  .chat-msg.user .bubble { background: #457B9D; color: #fff; border-bottom-right-radius: 4px; }
+  .chat-avatar { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; background: #1D3557; }
+  .chat-footer { background: #fff; border-top: 1px solid #ddd; padding: 12px 16px; }
+  .example-qs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .example-q-btn {
+    padding: 6px 12px; border: 1px solid #1D3557; border-radius: 20px;
+    background: #fff; color: #1D3557; font-size: 13px; cursor: pointer; transition: all .2s;
+  }
+  .example-q-btn:hover { background: #1D3557; color: #fff; }
+  .chat-input-row { display: flex; gap: 8px; }
+  .chat-input {
+    flex: 1; padding: 12px 14px; border: 2px solid #ddd; border-radius: 10px;
+    font-size: 15px; outline: none; resize: none; transition: border .2s;
+  }
+  .chat-input:focus { border-color: #1D3557; }
+  .chat-send-btn { background: #E63946; color: #fff; border: none; border-radius: 10px; padding: 0 18px; cursor: pointer; font-size: 15px; font-weight: 700; min-height: 48px; transition: background .2s; }
+  .chat-send-btn:hover { background: #c62b38; }
+  .typing-indicator .bubble { color: #888; font-style: italic; }
+
+  /* ── 로딩 ── */
+  .loading-overlay {
+    position: fixed; inset: 0; background: rgba(255,255,255,.85);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    z-index: 100; display: none;
+  }
+  .loading-overlay.active { display: flex; }
+  .spinner {
+    width: 48px; height: 48px; border: 4px solid #eee; border-top-color: #E63946;
+    border-radius: 50%; animation: spin .8s linear infinite; margin-bottom: 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 16px; color: #555; }
+
+  /* ── 진행 바 ── */
+  .progress-bar { height: 4px; background: #eee; border-radius: 2px; margin-bottom: 20px; }
+  .progress-fill { height: 100%; background: #E63946; border-radius: 2px; transition: width .4s; }
+</style>
+</head>
+<body>
+
+<!-- 로딩 오버레이 -->
+<div class="loading-overlay" id="loading">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loading-text">단어를 불러오는 중... ⏳</div>
+</div>
+
+<!-- 화면 1: API 키 입력 -->
+<div class="screen active" id="screen-api">
+  <div class="api-card" style="margin: auto;">
+    <div class="app-title">にほんごマスター 🎌</div>
+    <div class="app-subtitle">일본어 마스터</div>
+    <p class="desc">Gemini API 키를 입력하면<br>AI와 함께하는 일본어 학습이 시작됩니다</p>
+    <input type="password" id="api-key-input" placeholder="Gemini API 키를 입력하세요" autocomplete="off">
+    <div class="error-msg" id="api-error">API 키를 확인해주세요. 올바른 키를 입력해주세요.</div>
+    <button class="btn btn-primary" onclick="startApp()">학습 시작하기 →</button>
+    <p class="api-notice">🔒 API 키는 이 기기의 메모리에만 저장되며<br>외부로 전송되지 않습니다</p>
+  </div>
+</div>
+
+<!-- 화면 2: 홈 -->
+<div class="screen" id="screen-home">
+  <div class="app-header">
+    <h1>にほんごマスター 🎌</h1>
+    <button class="btn" onclick="goToChat()">🤖 AI 선생님</button>
+  </div>
+  <div class="container">
+    <div class="section-title">📚 레벨을 선택하세요</div>
+    <div class="level-tabs">
+      <div class="level-tab" data-level="초급" onclick="selectLevel(this)">
+        <span class="level-icon">🌱</span>초급<br><small style="font-weight:400;color:#888">JLPT N5</small>
+      </div>
+      <div class="level-tab" data-level="중급" onclick="selectLevel(this)">
+        <span class="level-icon">🌿</span>중급<br><small style="font-weight:400;color:#888">JLPT N3~N4</small>
+      </div>
+      <div class="level-tab" data-level="고급" onclick="selectLevel(this)">
+        <span class="level-icon">🌳</span>고급<br><small style="font-weight:400;color:#888">JLPT N1~N2</small>
+      </div>
+    </div>
+
+    <div class="section-title">🗂️ 주제를 선택하세요</div>
+    <div class="topic-grid">
+      <div class="topic-btn" data-topic="인사·자기소개" onclick="selectTopic(this)">
+        <span class="topic-icon">👋</span>인사·자기소개
+      </div>
+      <div class="topic-btn" data-topic="숫자·날짜·시간" onclick="selectTopic(this)">
+        <span class="topic-icon">🔢</span>숫자·날짜·시간
+      </div>
+      <div class="topic-btn" data-topic="음식·식당" onclick="selectTopic(this)">
+        <span class="topic-icon">🍜</span>음식·식당
+      </div>
+      <div class="topic-btn" data-topic="여행·교통" onclick="selectTopic(this)">
+        <span class="topic-icon">✈️</span>여행·교통
+      </div>
+      <div class="topic-btn" data-topic="쇼핑·가격" onclick="selectTopic(this)">
+        <span class="topic-icon">🛍️</span>쇼핑·가격
+      </div>
+      <div class="topic-btn" data-topic="일상생활·집" onclick="selectTopic(this)">
+        <span class="topic-icon">🏠</span>일상생활·집
+      </div>
+    </div>
+
+    <div class="start-section">
+      <button class="btn btn-primary" id="start-btn" disabled onclick="startLearning()">단어 학습 시작 →</button>
+      <p id="start-hint" style="text-align:center;color:#aaa;font-size:13px;margin-top:8px;">레벨과 주제를 모두 선택해주세요</p>
+    </div>
+  </div>
+</div>
+
+<!-- 화면 3: 단어 카드 -->
+<div class="screen" id="screen-cards">
+  <div class="app-header">
+    <h1>にほんごマスター 🎌</h1>
+    <button class="btn" onclick="goToChat()">🤖 AI 선생님</button>
+  </div>
+  <div class="container">
+    <div class="card-nav">
+      <span id="card-topic-label" style="font-size:13px;color:#888;font-weight:600;"></span>
+      <span class="card-counter" id="card-counter">1 / 5</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill" id="card-progress" style="width:20%"></div></div>
+
+    <div class="word-card" id="word-card">
+      <!-- 동적 렌더링 -->
+    </div>
+
+    <div class="card-actions">
+      <button class="btn btn-nav" id="prev-btn" onclick="prevCard()" disabled>← 이전</button>
+      <button class="btn btn-nav" id="next-btn" onclick="nextCard()">다음 →</button>
+    </div>
+    <div class="quiz-unlock-area" id="quiz-unlock" style="display:none; margin-top:12px;">
+      <button class="btn btn-primary" onclick="startQuiz()">🎯 퀴즈 풀기</button>
+    </div>
+    <button class="btn btn-ghost" onclick="showScreen('screen-home')" style="margin-top:12px;width:100%;">← 주제 다시 선택</button>
+  </div>
+</div>
+
+<!-- 화면 4: 퀴즈 -->
+<div class="screen" id="screen-quiz">
+  <div class="app-header">
+    <h1>🎯 퀴즈</h1>
+    <button class="btn" onclick="goToChat()">🤖 AI 선생님</button>
+  </div>
+  <div class="container" id="quiz-container">
+    <!-- 동적 렌더링 -->
+  </div>
+</div>
+
+<!-- 화면 5: AI 채팅 -->
+<div class="screen" id="screen-chat">
+  <div class="chat-header">
+    <button class="btn-ghost" onclick="goBack()" style="color:#fff;font-size:20px;padding:0;background:none;border:none;cursor:pointer;">←</button>
+    <h2>🤖 AI 일본어 선생님</h2>
+  </div>
+  <div class="chat-body" id="chat-body"></div>
+  <div class="chat-footer">
+    <div class="example-qs">
+      <button class="example-q-btn" onclick="sendExampleQ('すみません은 어떻게 쓰나요?')">すみません은 어떻게 쓰나요?</button>
+      <button class="example-q-btn" onclick="sendExampleQ('~ています 문법 설명해줘')">~ています 문법 설명해줘</button>
+      <button class="example-q-btn" onclick="sendExampleQ('식당에서 주문할 때 쓰는 말 알려줘')">식당 주문 표현 알려줘</button>
+    </div>
+    <div class="chat-input-row">
+      <textarea class="chat-input" id="chat-input" placeholder="한국어로 질문하세요..." rows="1"
+        onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"></textarea>
+      <button class="chat-send-btn" onclick="sendChat()">전송</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const appState = {
+  apiKey: "",
+  selectedLevel: "",
+  selectedTopic: "",
+  currentWords: [],
+  currentCardIndex: 0,
+  seenCards: new Set(),
+  quizAnswers: [],
+  chatHistory: [],
+  prevScreen: "screen-home"
+};
+
+const API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-lite:generateContent";
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function goToChat() {
+  const cur = document.querySelector('.screen.active');
+  appState.prevScreen = cur ? cur.id : "screen-home";
+  if (appState.chatHistory.length === 0) initChat();
+  showScreen('screen-chat');
+}
+
+function goBack() {
+  showScreen(appState.prevScreen || 'screen-home');
+}
+
+function startApp() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key) {
+    document.getElementById('api-error').style.display = 'block';
+    return;
+  }
+  document.getElementById('api-error').style.display = 'none';
+  appState.apiKey = key;
+  showScreen('screen-home');
+}
+document.getElementById('api-key-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startApp();
+});
+
+function selectLevel(el) {
+  document.querySelectorAll('.level-tab').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  appState.selectedLevel = el.dataset.level;
+  checkStartReady();
+}
+
+function selectTopic(el) {
+  document.querySelectorAll('.topic-btn').forEach(t => t.classList.remove('selected'));
+  el.classList.add('selected');
+  appState.selectedTopic = el.dataset.topic;
+  checkStartReady();
+}
+
+function checkStartReady() {
+  const ready = appState.selectedLevel && appState.selectedTopic;
+  document.getElementById('start-btn').disabled = !ready;
+  document.getElementById('start-hint').style.display = ready ? 'none' : 'block';
+}
+
+async function startLearning() {
+  showLoading("단어를 불러오는 중... ⏳");
+  try {
+    const words = await fetchWords(appState.selectedLevel, appState.selectedTopic);
+    appState.currentWords = words;
+    appState.currentCardIndex = 0;
+    appState.seenCards = new Set([0]);
+    renderCard(0);
+    showScreen('screen-cards');
+  } catch(e) {
+    alert('단어를 불러오지 못했습니다. API 키를 확인하거나 다시 시도해주세요.\n' + e.message);
+  } finally {
+    hideLoading();
+  }
+}
+
+async function callGemini(prompt, systemPrompt) {
+  const body = {
+    contents: [{ role: "user", parts: [{ text: prompt }] }],
+    ...(systemPrompt ? { system_instruction: { parts: [{ text: systemPrompt }] } } : {})
+  };
+  const res = await fetch(`${API_URL}?key=${appState.apiKey}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error?.message || `HTTP ${res.status}`);
+  }
+  const data = await res.json();
+  return data.candidates?.[0]?.content?.parts?.[0]?.text || "";
+}
+
+async function fetchWords(level, topic) {
+  const prompt = `당신은 한국인을 위한 일본어 교사입니다.
+레벨: ${level}, 주제: ${topic}에 맞는 일본어 단어 5개를 JSON으로 반환하세요.
+
+반드시 아래 JSON 형식만 반환하고, 다른 텍스트는 절대 포함하지 마세요:
+{
+  "words": [
+    {
+      "emoji": "관련 이모지 1개",
+      "japanese": "한자+히라가나 표기 (예: 食べ物【たべもの】)",
+      "hiragana": "히라가나/가타카나 읽기",
+      "korean_pronunciation": "한글 발음",
+      "korean_meaning": "한국어 뜻",
+      "example_jp": "일본어 예문",
+      "example_hiragana": "예문 히라가나",
+      "example_korean_pronunciation": "예문 한글 발음",
+      "example_korean": "예문 한국어 해석"
+    }
+  ]
+}`;
+
+  const text = await callGemini(prompt);
+  const match = text.match(/\{[\s\S]*\}/);
+  if (!match) throw new Error("응답 형식 오류");
+  const parsed = JSON.parse(match[0]);
+  if (!parsed.words || !Array.isArray(parsed.words)) throw new Error("단어 데이터 오류");
+  return parsed.words;
+}
+
+function renderCard(idx) {
+  const w = appState.currentWords[idx];
+  const total = appState.currentWords.length;
+  document.getElementById('card-counter').textContent = `${idx + 1} / ${total}`;
+  document.getElementById('card-progress').style.width = `${((idx + 1) / total) * 100}%`;
+  document.getElementById('card-topic-label').textContent = `${appState.selectedLevel} · ${appState.selectedTopic}`;
+
+  document.getElementById('word-card').innerHTML = `
+    <span class="word-emoji">${w.emoji}</span>
+    <div class="word-jp">${w.japanese}</div>
+    <div class="word-hira">${w.hiragana}</div>
+    <div class="word-ko-pron">[${w.korean_pronunciation}]</div>
+    <div class="word-meaning">${w.korean_meaning}</div>
+    <hr class="divider">
+    <div class="example-label">📝 예문</div>
+    <div class="example-jp">${w.example_jp}</div>
+    <div class="example-hira">${w.example_hiragana}</div>
+    <div class="example-ko-pron">[${w.example_korean_pronunciation}]</div>
+    <div class="example-ko">${w.example_korean}</div>
+    <hr class="divider" style="margin-top:16px;">
+    <button class="btn btn-outline" style="width:100%;margin-top:4px;" onclick="askAboutWord('${w.japanese}', '${w.korean_meaning}')">
+      💬 이 단어 더 알아보기
+    </button>
+  `;
+
+  document.getElementById('prev-btn').disabled = idx === 0;
+  document.getElementById('next-btn').disabled = idx === total - 1;
+
+  appState.seenCards.add(idx);
+  const allSeen = appState.seenCards.size === total;
+  document.getElementById('quiz-unlock').style.display = allSeen ? 'block' : 'none';
+  document.getElementById('next-btn').style.display = (idx === total - 1) ? 'none' : 'inline-flex';
+}
+
+function prevCard() {
+  if (appState.currentCardIndex > 0) {
+    appState.currentCardIndex--;
+    renderCard(appState.currentCardIndex);
+  }
+}
+
+function nextCard() {
+  if (appState.currentCardIndex < appState.currentWords.length - 1) {
+    appState.currentCardIndex++;
+    renderCard(appState.currentCardIndex);
+  }
+}
+
+function askAboutWord(japanese, meaning) {
+  const question = `"${japanese}" (${meaning}) 단어에 대해 더 자세히 알려주세요. 사용법, 관련 표현, 예문을 알려주세요.`;
+  if (appState.chatHistory.length === 0) initChat();
+  appState.prevScreen = 'screen-cards';
+  showScreen('screen-chat');
+  sendChatMessage(question);
+}
+
+let quizState = { questions: [], current: 0, score: 0, answered: false };
+
+function startQuiz() {
+  const words = appState.currentWords;
+  quizState = { questions: [], current: 0, score: 0, answered: false };
+  appState.quizAnswers = [];
+
+  quizState.questions = words.map((w, i) => {
+    const wrongPool = words.filter((_, j) => j !== i);
+    const shuffled = wrongPool.sort(() => Math.random() - .5).slice(0, 3);
+    const options = [...shuffled, w].sort(() => Math.random() - .5);
+    return { word: w, options };
+  });
+
+  showScreen('screen-quiz');
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const { questions, current, score } = quizState;
+  const q = questions[current];
+  const container = document.getElementById('quiz-container');
+
+  if (current >= questions.length) {
+    const pct = score / questions.length;
+    const emoji = pct === 1 ? '🌟' : pct >= .6 ? '👍' : '💪';
+    container.innerHTML = `
+      <div class="result-card">
+        <div style="font-size:14px;color:#888;margin-bottom:8px;">퀴즈 완료!</div>
+        <div class="result-score">${score} / ${questions.length}</div>
+        <div class="result-label">${pct === 1 ? '완벽해요! 모두 맞혔어요 🎉' : pct >= .6 ? '잘 하셨어요! 조금만 더 연습해봐요 👏' : '다시 한번 복습해보세요! 할 수 있어요 💪'}</div>
+        <div class="result-emoji">${emoji}</div>
+        <div class="result-actions">
+          <button class="btn btn-primary" onclick="startQuiz()">🔄 다시 풀기</button>
+          <button class="btn btn-outline" onclick="showScreen('screen-home')">다른 주제 학습하기 →</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  const progress = ((current) / questions.length) * 100;
+  container.innerHTML = `
+    <div class="progress-bar"><div class="progress-fill" style="width:${progress}%"></div></div>
+    <div class="quiz-header">
+      <div class="quiz-num">문제 ${current + 1} / ${questions.length}</div>
+      <div class="quiz-q">다음 뜻에 맞는 일본어 단어는?</div>
+      <div class="word-meaning" style="margin-top:12px;">${q.word.korean_meaning}</div>
+    </div>
+    <div class="options-grid" id="options-grid">
+      ${q.options.map((o, i) => `
+        <button class="option-btn" id="opt-${i}" onclick="selectAnswer(${i}, '${o.japanese}', '${q.word.japanese}')">
+          ${o.emoji} ${o.japanese}<br><small style="font-weight:400;color:#888;">${o.hiragana}</small>
+        </button>
+      `).join('')}
+    </div>
+    <div class="quiz-feedback" id="quiz-feedback"></div>
+    <div class="quiz-next-btn" id="quiz-next">
+      <button class="btn btn-primary" onclick="nextQuiz()">
+        ${current + 1 < questions.length ? '다음 문제 →' : '결과 보기 →'}
+      </button>
+    </div>
+  `;
+}
+
+function selectAnswer(idx, chosen, correct) {
+  if (quizState.answered) return;
+  quizState.answered = true;
+
+  const isCorrect = chosen === correct;
+  if (isCorrect) quizState.score++;
+
+  const opts = document.querySelectorAll('.option-btn');
+  opts.forEach((btn, i) => {
+    btn.disabled = true;
+    if (quizState.questions[quizState.current].options[i].japanese === correct) {
+      btn.classList.add('correct');
+    } else if (i === idx && !isCorrect) {
+      btn.classList.add('wrong');
+    }
+  });
+
+  const fb = document.getElementById('quiz-feedback');
+  fb.style.display = 'block';
+  if (isCorrect) {
+    fb.className = 'quiz-feedback correct';
+    fb.textContent = '✅ 정답입니다! 잘 하셨어요 👏';
+  } else {
+    fb.className = 'quiz-feedback wrong';
+    fb.textContent = `❌ 아쉽네요. 정답은 ${correct}이었어요. 다시 외워봐요 💪`;
+  }
+  document.getElementById('quiz-next').style.display = 'block';
+}
+
+function nextQuiz() {
+  quizState.current++;
+  quizState.answered = false;
+  renderQuiz();
+}
+
+const CHAT_SYSTEM = `당신은 한국인을 위한 친절한 일본어 선생님입니다.
+사용자가 한국어로 질문하면 반드시 한국어로 답변하세요.
+답변 형식:
+1. 단어/표현 (일본어 + 히라가나 표기)
+2. 한글 발음
+3. 한국어 뜻
+4. 예문 1~2개 (일본어 + 히라가나 + 한글 발음 + 한국어 해석)
+5. 문법 포인트 (해당되는 경우, 간결하게)
+6. 학습 팁 (기억하기 쉬운 방법, 선택사항)
+답변은 친절하고 격려하는 톤으로 작성하세요.`;
+
+function initChat() {
+  appState.chatHistory = [];
+  const body = document.getElementById('chat-body');
+  body.innerHTML = '';
+  appendChatMsg('ai', '안녕하세요! 저는 AI 일본어 선생님이에요 😊\n일본어에 대해 무엇이든 한국어로 질문해보세요!\n단어 뜻, 발음, 문법, 예문 모두 알려드릴게요.');
+}
+
+function appendChatMsg(role, text) {
+  const body = document.getElementById('chat-body');
+  const div = document.createElement('div');
+  div.className = `chat-msg ${role}`;
+  if (role === 'ai') {
+    div.innerHTML = `<div class="chat-avatar">🤖</div><div class="bubble">${escapeHtml(text)}</div>`;
+  } else {
+    div.innerHTML = `<div class="bubble">${escapeHtml(text)}</div>`;
+  }
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+  return div;
+}
+
+function escapeHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  input.style.height = 'auto';
+  await sendChatMessage(text);
+}
+
+async function sendChatMessage(text) {
+  appendChatMsg('user', text);
+  appState.chatHistory.push({ role: 'user', text });
+
+  const typing = appendChatMsg('ai', '답변을 생성하는 중...');
+  typing.classList.add('typing-indicator');
+
+  try {
+    const historyPrompt = appState.chatHistory.slice(-6).map(h =>
+      `${h.role === 'user' ? '학생' : '선생님'}: ${h.text}`
+    ).join('\n');
+    const reply = await callGemini(historyPrompt, CHAT_SYSTEM);
+    typing.remove();
+    appendChatMsg('ai', reply);
+    appState.chatHistory.push({ role: 'ai', text: reply });
+  } catch(e) {
+    typing.remove();
+    appendChatMsg('ai', `오류가 발생했어요. API 키를 확인해주세요.\n(${e.message})`);
+  }
+}
+
+function sendExampleQ(q) {
+  if (appState.chatHistory.length === 0) initChat();
+  sendChatMessage(q);
+}
+
+function showLoading(text) {
+  document.getElementById('loading-text').textContent = text || '불러오는 중...';
+  document.getElementById('loading').classList.add('active');
+}
+function hideLoading() {
+  document.getElementById('loading').classList.remove('active');
+}
+
+document.getElementById('chat-input').addEventListener('input', function() {
+  this.style.height = 'auto';
+  this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+});
+</script>
+</body>
+</html>
